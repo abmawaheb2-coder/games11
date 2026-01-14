@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>لعبة جمع ممتعة - الصف الثاني</title>
+<style>
+  :root{
+    --bg:#FFFBF0;
+    --card:#FFFFFF;
+    --accent:#FF8A65;
+    --accent2:#FFD54F;
+    --text:#333;
+    --big:28px;
+    --mid:20px;
+  }
+  *{box-sizing:border-box;font-family: "Segoe UI", Tahoma, Arial, sans-serif}
+  body{
+    margin:0; padding:20px; background:linear-gradient(180deg,#E8F7FF 0%,var(--bg) 100%);
+    color:var(--text); direction:rtl;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:980px;margin:0 auto;
+  }
+  header{
+    display:flex;align-items:center;gap:16px;
+  }
+  .logo{
+    width:88px;height:88px;background:linear-gradient(135deg,var(--accent),#FF7043);
+    border-radius:18px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 18px rgba(0,0,0,0.12);
+    color:white;font-weight:700;font-size:20px;
+  }
+  h1{font-size:26px;margin:0}
+  .meta{margin-left:auto;text-align:left}
+  .card{
+    background:var(--card);border-radius:14px;padding:18px;margin-top:18px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.06);
+  }
+  .top-row{display:flex;gap:12px;align-items:center}
+  .level-select{display:flex;gap:8px;flex-wrap:wrap}
+  .level-btn{
+    background:linear-gradient(180deg,#FFF8E1,#FFF2CC);border-radius:10px;padding:8px 12px;
+    font-size:16px;border:2px solid rgba(0,0,0,0.06);cursor:pointer;
+  }
+  .level-btn.active{outline:3px solid rgba(255,138,101,0.18)}
+  .hud{display:flex;gap:14px;align-items:center;margin-left:auto}
+  .hud .box{background:#F7F9FF;padding:8px 12px;border-radius:10px;font-size:16px}
+  .play-area{display:flex;gap:16px;margin-top:16px;align-items:stretch}
+  .visuals{
+    flex:1;background:linear-gradient(180deg,#FFFFFF,#F6FEFF);border-radius:12px;padding:14px;
+    min-height:360px;position:relative;overflow:hidden;
+  }
+  .question{
+    font-size:var(--big);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:10px;
+  }
+  .baskets{display:flex;gap:12px;align-items:center}
+  .basket{
+    flex:1;background:#FFF3E0;border-radius:12px;padding:12px;min-height:160px;position:relative;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    border:2px dashed rgba(0,0,0,0.06);
+  }
+  .basket .label{font-size:18px;margin-top:8px}
+  .items-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .item{
+    width:56px;height:56px;border-radius:10px;background:white;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 12px rgba(0,0,0,0.06);cursor:grab;
+    user-select:none;
+  }
+  .controls{width:300px;min-width:260px}
+  .controls .panel{background:linear-gradient(180deg,#FFF,#FBFCFF);padding:14px;border-radius:12px}
+  .bigscore{font-size:34px;font-weight:800;color:var(--accent)}
+  .start-btn{
+    display:inline-block;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,var(--accent),#FF7043);
+    color:white;font-weight:700;border:none;cursor:pointer;font-size:16px;margin-top:10px;
+  }
+  .small{font-size:14px;color:#555}
+  .footer{margin-top:12px;font-size:13px;color:#666}
+  /* confetti + stars */
+  .confetti-canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .star{
+    position:absolute;pointer-events:none;font-size:36px;opacity:0;animation:pop 900ms ease forwards;
+  }
+  @keyframes pop{
+    0%{transform:translateY(0) scale(0.6);opacity:0}
+    50%{opacity:1; transform:translateY(-18px) scale(1.08)}
+    100%{transform:translateY(-36px) scale(0.9);opacity:0}
+  }
+  /* modal */
+  .modal-back{
+    position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;
+  }
+  .modal{
+    background:white;border-radius:14px;padding:22px;max-width:540px;width:92%;text-align:center;
+  }
+  .badge{
+    width:120px;height:120px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),#FFB74D);
+    margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-weight:900;
+    font-size:34px;color:#7B3F00;box-shadow:0 10px 24px rgba(0,0,0,0.12)
+  }
+  /* responsive */
+  @media (max-width:760px){
+    .play-area{flex-direction:column}
+    .controls{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">مَـسَـابَقَـة</div>
+    <div>
+      <h1>لعبة: مغامرات الجمع — الصف الثاني</h1>
+      <div class="small">تعلم الجمع بطريقة مرئية وممتعة — اسحب العناصر أو انقر للإجابة</div>
+    </div>
+    <div class="meta">
+      <div class="small">المعلم/الطالب</div>
+      <div class="small">المستوى: <span id="ui-level">1</span></div>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="top-row">
+      <div class="level-select" aria-hidden="false">
+        <button class="level-btn active" data-range="5">مستوى ١ (1–5)</button>
+        <button class="level-btn" data-range="10">مستوى ٢ (1–10)</button>
+        <button class="level-btn" data-range="20">مستوى ٣ (1–20)</button>
+      </div>
+
+      <div class="hud" style="margin-left:auto">
+        <div class="box">الأسئلة: <span id="ui-qcount">0</span>/10</div>
+        <div class="box">النقاط: <span id="ui-score">0</span></div>
+      </div>
+    </div>
+
+    <div class="play-area">
+      <div class="visuals card" id="visuals">
+        <canvas class="confetti-canvas" id="confetti"></canvas>
+        <div class="question" id="questionText">اضغط "ابدأ" لبدء اللعب!</div>
+
+        <div class="baskets" id="basketsArea" style="display:none">
+          <div class="basket" id="leftBasket">
+            <div class="label">السلة الأولى</div>
+            <div class="items-row" id="leftItems"></div>
+          </div>
+          <div class="basket" id="rightBasket">
+            <div class="label">السلة الثانية</div>
+            <div class="items-row" id="rightItems"></div>
+          </div>
+        </div>
+
+        <!-- floating stars (visuals) -->
+        <div id="starLayer"></div>
+      </div>
+
+      <aside class="controls">
+        <div class="panel">
+          <div class="small">النتيجة الحالية</div>
+          <div class="bigscore" id="scoreBig">0</div>
+
+          <div style="margin-top:10px">
+            <button class="start-btn" id="startBtn">ابدأ المستوى</button>
+            <button class="start-btn" id="nextQBtn" style="background:linear-gradient(90deg,#90CAF9,#42A5F5);margin-left:8px;display:none">السؤال التالي</button>
+          </div>
+
+          <div style="margin-top:12px" class="small">تعليمات قصيرة:</div>
+          <ul style="margin-top:6px">
+            <li>ستظهر مسألة على شكل صور — اسحب العناصر إلى السلة أو اضغط لعدّها.</li>
+            <li>كل مستوى يحتوي على 10 أسئلة.</li>
+            <li>إجابة صحيحة تعطي 10 نقاط، وخطأ يسمح بالمحاولة مرة ثانية.</li>
+          </ul>
+        </div>
+
+        <div class="footer small">خطٌّ واضح، أيقونات كرتونية، ومكافآت عند نهاية كل مستوى.</div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- modal for results -->
+<div id="resultModal" style="display:none;">
+  <div class="modal-back">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="badge" id="badgeIcon">★</div>
+      <h2 id="resultTitle">تهانينا!</h2>
+      <p id="resultText"></p>
+      <div style="margin-top:12px">
+        <button class="start-btn" id="retryBtn">أعد المستوى</button>
+        <button class="start-btn" id="closeBtn" style="background:linear-gradient(90deg,#90CAF9,#42A5F5);margin-left:8px">اغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== لعبة جمع تفاعلية (صف 2) =====
+ - مستويات: ranges 5,10,20
+ - 10 أسئلة لكل مستوى
+ - عرض العناصر كصور SVG داخل "items"
+ - دعم السحب والإفلات + النقر للعد
+ - أصوات: WebAudio (احتفال / خطأ)
+ - تأثير confetti بسيط باستخدام canvas
+*/
+
+const levelButtons = document.querySelectorAll('.level-btn');
+const uiLevel = document.getElementById('ui-level');
+const uiQcount = document.getElementById('ui-qcount');
+const uiScore = document.getElementById('ui-score');
+const scoreBig = document.getElementById('scoreBig');
+const questionText = document.getElementById('questionText');
+const leftItems = document.getElementById('leftItems');
+const rightItems = document.getElementById('rightItems');
+const basketsArea = document.getElementById('basketsArea');
+const startBtn = document.getElementById('startBtn');
+const nextQBtn = document.getElementById('nextQBtn');
+const confettiCanvas = document.getElementById('confetti');
+const starLayer = document.getElementById('starLayer');
+const resultModal = document.getElementById('resultModal');
+const resultTitle = document.getElementById('resultTitle');
+const resultText = document.getElementById('resultText');
+const badgeIcon = document.getElementById('badgeIcon');
+const retryBtn = document.getElementById('retryBtn');
+const closeBtn = document.getElementById('closeBtn');
+
+let audioCtx;
+function ensureAudio(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+}
+function playTone(type){
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  if(type==='correct'){ o.frequency.value=880; g.gain.value=0.12; o.type='sine'; }
+  else { o.frequency.value=260; g.gain.value=0.12; o.type='sawtooth'; }
+  o.start();
+  o.stop(audioCtx.currentTime + 0.24);
+}
+
+// confetti simple
+const confetti = confettiCanvas;
+confetti.width = confetti.clientWidth;
+confetti.height = confetti.clientHeight;
+const ctx = confetti.getContext('2d');
+
+function resizeCanvas(){
+  confetti.width = confetti.clientWidth;
+  confetti.height = confetti.clientHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+
+function burstConfetti(){
+  const w = confetti.width, h = confetti.height;
+  const pieces = [];
+  for(let i=0;i<50;i++){
+    pieces.push({
+      x: w/2 + (Math.random()-0.5)*300,
+      y: h/2 + (Math.random()-0.5)*50,
+      vx: (Math.random()-0.5)*6,
+      vy: - (Math.random()*6+2),
+      rot: Math.random()*360,
+      size: 6+Math.random()*8,
+      color: ['#FF7043','#FFD54F','#4FC3F7','#81C784'][Math.floor(Math.random()*4)]
+    });
+  }
+  let t=0;
+  function frame(){
+    t++;
+    ctx.clearRect(0,0,w,h);
+    for(let p of pieces){
+      p.vy += 0.18;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += 8;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot * Math.PI/180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);
+      ctx.restore();
+    }
+    if(t<120) requestAnimationFrame(frame);
+    else ctx.clearRect(0,0,w,h);
+  }
+  frame();
+}
+
+// create star pop effect
+function popStar(x,y){
+  const s = document.createElement('div');
+  s.className='star';
+  s.style.left = x + 'px';
+  s.style.top = y + 'px';
+  s.textContent = '✨';
+  starLayer.appendChild(s);
+  setTimeout(()=> s.remove(),1000);
+}
+
+// SVG item generator (تفاحة كرتونية)
+function appleSVG(size=56){
+  return `
+  <svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="تفاحة">
+    <g>
+      <ellipse cx="32" cy="38" rx="18" ry="18" fill="#FF5252"/>
+      <path d="M21 28c2-8 10-12 18-10 0 0-2 4 0 6 0 0-8-3-18 4" fill="#FF1744" opacity="0.2"/>
+      <path d="M35 10c1 3-2 4-4 6" stroke="#6D4C41" stroke-linecap="round" stroke-width="2" fill="none"/>
+      <circle cx="26" cy="30" r="2.6" fill="#FFF" opacity="0.9"/>
+    </g>
+  </svg>`;
+}
+
+// shuffle helper
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+// game state
+let state = {
+  range:5, level:1, qIndex:0, score:0, totalQ:10,
+  current:{a:0,b:0,answer:0,clickedCountLeft:0,clickedCountRight:0,itemsLeft:[],itemsRight:[]}
+};
+
+function setActiveLevel(rangeBtn){
+  levelButtons.forEach(b=>b.classList.remove('active'));
+  rangeBtn.classList.add('active');
+  state.range = Number(rangeBtn.dataset.range);
+  uiLevel.textContent = (state.range===5?1:state.range===10?2:3);
+}
+
+levelButtons.forEach(b=>{
+  b.addEventListener('click',()=> setActiveLevel(b));
+});
+
+// prepare a new question
+function newQuestion(){
+  // a and b random within range, but keep simple sums (avoid > range*2)
+  const max = state.range;
+  const a = randInt(1, max);
+  const b = randInt(1, max);
+  state.current.a = a; state.current.b = b; state.current.answer = a+b;
+  state.current.clickedCountLeft = 0; state.current.clickedCountRight = 0;
+  state.current.itemsLeft = createItemsArray(a);
+  state.current.itemsRight = createItemsArray(b);
+  renderQuestion();
+}
+
+// create an array of items (we will render limited number)
+function createItemsArray(n){
+  const arr = [];
+  for(let i=0;i<n;i++){
+    arr.push({id: 'itm'+Math.random().toString(36).slice(2,8)});
+  }
+  return arr;
+}
+
+function renderQuestion(){
+  leftItems.innerHTML=''; rightItems.innerHTML='';
+  basketsArea.style.display='flex';
+  questionText.innerHTML = `كم تساوي: <span style="color:var(--accent);">${state.current.a}</span> + <span style="color:var(--accent);">${state.current.b}</span> = ؟`;
+
+  // render left items
+  for(let it of state.current.itemsLeft){
+    const el = document.createElement('div');
+    el.className='item';
+    el.innerHTML = appleSVG(48);
+    el.dataset.side = 'left';
+    el.draggable = true;
+    el.dataset.id = it.id;
+    attachDragHandlers(el);
+    el.addEventListener('click', ()=> handleItemClick(el));
+    leftItems.appendChild(el);
+  }
+  // render right items
+  for(let it of state.current.itemsRight){
+    const el = document.createElement('div');
+    el.className='item';
+    el.innerHTML = appleSVG(48);
+    el.dataset.side = 'right';
+    el.draggable = true;
+    el.dataset.id = it.id;
+    attachDragHandlers(el);
+    el.addEventListener('click', ()=> handleItemClick(el));
+    rightItems.appendChild(el);
+  }
+  nextQBtn.style.display='none';
+  startBtn.style.display='none';
+}
+
+// drag/drop handlers
+function attachDragHandlers(el){
+  el.addEventListener('dragstart', (e)=>{
+    e.dataTransfer.setData('text/plain', el.dataset.side + '|' + el.dataset.id);
+    setTimeout(()=> el.classList.add('dragging'), 8);
+  });
+  el.addEventListener('dragend', ()=> el.classList.remove('dragging'));
+}
+
+const leftBasket = document.getElementById('leftBasket');
+const rightBasket = document.getElementById('rightBasket');
+
+[leftBasket,rightBasket].forEach(b=>{
+  b.addEventListener('dragover', e=> e.preventDefault());
+  b.addEventListener('drop', e=>{
+    e.preventDefault();
+    const data = e.dataTransfer.getData('text/plain');
+    if(!data) return;
+    const [side,id] = data.split('|');
+    handleDrop(side, id, b===leftBasket ? 'left' : 'right', e.clientX, e.clientY);
+  });
+});
+
+// clicking an item counts it (for touch devices)
+function handleItemClick(el){
+  const side = el.dataset.side;
+  if(side==='left'){
+    state.current.clickedCountLeft++;
+    el.style.opacity = 0.35;
+    el.style.pointerEvents = 'none';
+  } else {
+    state.current.clickedCountRight++;
+    el.style.opacity = 0.35;
+    el.style.pointerEvents = 'none';
+  }
+  evaluateIfComplete();
+}
+
+// handle drop: when child dropped into basket, we mark it
+function handleDrop(fromSide, id, targetSide, x,y){
+  // accept dropping into either basket — we just visually mark the item as used
+  // find the element by dataset.id
+  const selector = `.item[data-id="${id}"]`;
+  const el = document.querySelector(selector);
+  if(!el) return;
+  // visually move it a bit
+  el.style.transform = 'translateY(-8px)';
+  el.style.opacity = 0.35;
+  el.style.pointerEvents='none';
+
+  if(fromSide === 'left') state.current.clickedCountLeft++;
+  else state.current.clickedCountRight++;
+
+  // small star pop where dropped
+  const rect = confetti.getBoundingClientRect();
+  popStar(x - rect.left, y - rect.top);
+  evaluateIfComplete();
+}
+
+// check if user has selected all items (we allow partial -> evaluate when sum reached)
+function evaluateIfComplete(){
+  const totalSelected = state.current.clickedCountLeft + state.current.clickedCountRight;
+  // if selected equals answer, check correctness
+  if(totalSelected === state.current.answer){
+    onCorrect();
+  } else if(totalSelected > state.current.answer){
+    onWrong();
+  } else {
+    // allow more selection
+  }
+}
+
+function onCorrect(){
+  playTone('correct');
+  uiScore.textContent = state.score += 10;
+  scoreBig.textContent = state.score;
+  // visual confetti & star
+  burstConfetti();
+  popStar(confetti.width/2 - 20, confetti.height/2 - 40);
+  // mark question done
+  state.qIndex++;
+  uiQcount.textContent = state.qIndex;
+  // show next or finish
+  if(state.qIndex >= state.totalQ){
+    setTimeout(()=> showResults(), 900);
+  } else {
+    nextQBtn.style.display='inline-block';
+  }
+  questionText.innerHTML = `<span style="color:green">إجابة صحيحة! +10 نقاط 🎉</span>`;
+}
+
+function onWrong(){
+  playTone('wrong');
+  // encourage to try again: reset last action (ease)
+  questionText.innerHTML = `<span style="color:#d84315">حاول مرة أخرى — عدّ العناصر بدقّة</span>`;
+  // allow to continue: we don't deduct points; but disable some items visually to prevent infinite spamming
+  // For simplicity: reset clicked counts slightly so learner can try again
+  // give chance: remove one extra item visually if they overselected
+  const totalSelected = state.current.clickedCountLeft + state.current.clickedCountRight;
+  if(totalSelected > state.current.answer){
+    // try to re-enable one item (so they can fix)
+    const used = document.querySelectorAll('.item[style*="opacity: 0.35"]');
+    if(used.length>0){
+      const last = used[used.length-1];
+      last.style.opacity = '1';
+      last.style.pointerEvents = 'auto';
+      last.style.transform = '';
+      // decrement counters heuristically (not perfect but practical)
+      if(state.current.clickedCountRight>0) state.current.clickedCountRight--;
+      else if(state.current.clickedCountLeft>0) state.current.clickedCountLeft--;
+    }
+  }
+}
+
+// next question
+nextQBtn.addEventListener('click', ()=>{
+  prepareNext();
+});
+
+function prepareNext(){
+  // clear visuals
+  leftItems.innerHTML=''; rightItems.innerHTML='';
+  questionText.textContent = '...';
+  nextQBtn.style.display='none';
+  setTimeout(()=> {
+    newQuestion();
+  }, 400);
+}
+
+// start level
+startBtn.addEventListener('click', startLevel);
+function startLevel(){
+  state.qIndex = 0; state.score = 0;
+  uiScore.textContent = 0; scoreBig.textContent = 0; uiQcount.textContent = 0;
+  startBtn.style.display='none';
+  newQuestion();
+  basketsArea.style.display='flex';
+}
+
+// when level button clicked while game not started, update start button label
+levelButtons.forEach(b=>{
+  b.addEventListener('click', ()=> {
+  setActiveLevel(b);
+  });
+});
+
+// show results modal
+function showResults(){
+  resultModal.style.display='block';
+  const total = state.totalQ * 10;
+  const pct = Math.round((state.score/total)*100);
+  resultTitle.textContent = pct >= 80 ? 'عمل ممتاز!' : pct >= 50 ? 'جيد جداً!' : 'ممتاز، استمر بالمحاولة!';
+  resultText.innerHTML = `درست ${state.totalQ} أسئلة وحققت ${state.score} نقطة من ${total}، ( ${pct}% ).<br>مكافأتك: ${pct>=80 ? 'شارة ذهبية' : pct>=50 ? 'نجمة فضية' : 'نجم تشجيعي'} `;
+  badgeIcon.textContent = pct>=80 ? '🏅' : pct>=50 ? '⭐' : '🎖️';
+}
+
+// modal buttons
+retryBtn.addEventListener('click', ()=>{
+  resultModal.style.display='none';
+  startBtn.style.display='inline-block';
+  startBtn.textContent='أعد المستوى';
+});
+closeBtn.addEventListener('click', ()=>{
+  resultModal.style.display='none';
+  startBtn.style.display='inline-block';
+});
+
+// initialize defaults
+setActiveLevel(document.querySelector('.level-btn.active'));
+
+// accessibility: keyboard to start next
+document.addEventListener('keydown', (e)=>{
+  if(e.key===' ' && startBtn.style.display!=='none'){ startBtn.click(); }
+  if(e.key==='Enter' && nextQBtn.style.display!=='none'){ nextQBtn.click(); }
+});
+
+// touch-friendly: allow tapping basket to submit counts (for classrooms where teacher clicks)
+[leftBasket,rightBasket].forEach(b=>{
+  b.addEventListener('click', (e)=>{
+    // on click of basket, if there are selected items, just evaluate
+    evaluateIfComplete();
+  });
+});
+
+// Helpful: display instructions overlay if desired (not implemented for brevity)
+
+</script>
+</body>
+</html>
